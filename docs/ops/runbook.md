@@ -1,61 +1,54 @@
-# RB-01: LogisticsApp негізгі API қызметі жауап бермейді (HTTP 500/502/504)
+# RB-01: Supabase негізгі API / дерекқор қосылымдары жауап бермейді (HTTP 500/502/504)
 
-Қайнар көз: [ЗС 11, 4-бөлім](../practical-works/lab-11-testing-uat-postmortem-runbook.docx). Триггерлер: Uptime Kuma 'Endpoint DOWN', Sentry 'connection limit exceeded', HTTP 504 өсуі.
+Қайнар көз: [ЗС 11, 4-бөлім](../practical-works/lab-11-testing-uat-postmortem-runbook.docx). Триггерлер: Uptime Kuma 'Endpoint DOWN', 'connection limit exceeded' қателері, HTTP 504 өсуі.
+
+Айнымалылар: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_DB_URL` (Dashboard → Project Settings → Database → Connection string). Мәндерді репозиторийге жазбаңыз.
 
 ## Қадамдар
 
-### 1. Диагностика - Контейнерлер мәртебесін тексеру
+### 1. Диагностика - Supabase жобасы мен API күйін тексеру
 
 ```bash
-ssh deployer@staging.logisticsapp.kz
-docker ps --format 'table {{.Names}}\t{{.Status}}'
+curl -s -o /dev/null -w "%{http_code}" "$SUPABASE_URL/rest/v1/" -H "apikey: $SUPABASE_ANON_KEY"
 ```
 
-Күтілетін нәтиже: backend және db контейнерлерінің 'Up' немесе 'Restarting' күйін көру
+Күтілетін нәтиже: HTTP 200; status.supabase.com-да жоба аймағында ақау жоқ
 
-### 2. Диагностика - Бэкенд қателер логын оқу
+### 2. Диагностика - Қателер логын оқу
 
-```bash
-docker logs --tail 100 logisticsapp_backend | grep -E 'ERROR|CRITICAL'
-```
+Supabase Dashboard → Logs → Postgres Logs / API Logs (сүзгі: ERROR)
 
-Күтілетін нәтиже: Қатенің түпкі себебін (Connection refused немесе Deadlock) дәл анықтау
+Күтілетін нәтиже: Қатенің түпкі себебін (connection limit немесе Deadlock) дәл анықтау
 
 ### 3. Диагностика - База қосылымдарын тексеру
 
 ```bash
-docker exec -it logisticsapp_db psql -U postgres -d logistics -c \
-"SELECT count(*), state FROM pg_stat_activity GROUP BY state;"
+psql "$SUPABASE_DB_URL" -c "SELECT count(*), state FROM pg_stat_activity GROUP BY state;"
 ```
 
-Күтілетін нәтиже: Белсенді қосылымдар санының 50-ден асқанын растау
+Күтілетін нәтиже: Белсенді қосылымдар саны жоба лимитіне (Dashboard → Database → Connection pooling) жақындағанын растау
 
 ### 4. Қалпына келтіру - Кептелген бос қосылымдарды үзу
 
 ```bash
-docker exec -it logisticsapp_db psql -U postgres -d logistics -c \
-"SELECT pg_terminate_backend(pid) FROM pg_stat_activity \
-WHERE state = 'idle' AND state_change < current_timestamp - INTERVAL '5' MINUTE;"
+psql "$SUPABASE_DB_URL" -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE state = 'idle' AND state_change < now() - interval '5 minutes' AND pid <> pg_backend_pid();"
 ```
 
 Күтілетін нәтиже: Бос тұрған кептелістер жойылып, пул босайды
 
-### 5. Қалпына келтіру - Контейнерлерді қайта жүктеу
+### 5. Қалпына келтіру - Қосылым пулын қайта іске қосу
 
-```bash
-docker-compose restart pgbouncer backend
-```
+Supabase Dashboard → Project Settings → Database (пул баптаулары); қажет болса Restart project
 
-Күтілетін нәтиже: Қызметтер жаңа таза жадпен 15 секундта қайта көтеріледі
+Күтілетін нәтиже: Қызмет 1–2 минут ішінде қайта көтеріледі
 
 ### 6. Верификация - Healthcheck тексеру
 
 ```bash
-curl -f -v http://localhost:8000/api/v1/health
-curl -f -v http://localhost:8000/api/v1/orders/active
+curl -f -s -o /dev/null -w "%{http_code}" "$SUPABASE_URL/rest/v1/" -H "apikey: $SUPABASE_ANON_KEY"
 ```
 
-Күтілетін нәтиже: HTTP/1.1 200 OK қайтарылуы, JSON мәртебесі: 'healthy'
+Күтілетін нәтиже: HTTP 200; қолданбада рейстер тізімі ашылады
 
 ## Эскалация
 

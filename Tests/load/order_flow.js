@@ -1,4 +1,6 @@
-// tests/load/order_flow.js - LogisticsApp жүктемелік сценарийі
+// Tests/load/order_flow.js - LogisticsApp жүктемелік сценарийі (Supabase REST)
+// Іске қосу: k6 run -e SUPABASE_URL=https://<ref>.supabase.co -e SUPABASE_ANON_KEY=<anon> -e TEST_JWT=<тест пайдаланушы JWT> Tests/load/order_flow.js
+// STAGING Supabase жобасында ғана қолданыңыз; нақты кілттерді репозиторийге жазбаңыз.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
@@ -17,11 +19,12 @@ export const options = {
 };
 
 export default function () {
-  const url = 'http://staging.logisticsapp.kz/api/v1/orders/active';
+  const url = `${__ENV.SUPABASE_URL}/rest/v1/freight_requests?select=id,status&limit=20`;
   const params = {
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-synthetic-jwt-token',
+      'apikey': __ENV.SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${__ENV.TEST_JWT}`,
     },
   };
 

@@ -1,0 +1,28 @@
+name: Техническая задача
+description: Запланировать техническую, исследовательскую или документальную работу
+title: "[Task] "
+labels:
+  - "type:task"
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Контекст
+      description: Почему работу необходимо выполнить сейчас?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Ожидаемый результат
+      description: Какой проверяемый результат должен появиться?
+    validations:
+      required: true
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Контрольный список
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+

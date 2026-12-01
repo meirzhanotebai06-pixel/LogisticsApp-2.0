@@ -21,9 +21,9 @@ DATA = {
     ],
     "flow": {"throughput_per_week": [5, 6, 7, 5, 6, 7], "cycle_p85_days": 4.2, "avg_wip": 2.4},
     "dora": {"deploys_per_week": 2.5, "lead_time_h": 4.2, "cfr_pct": 16.7, "mttr_min": 110},
-    "deps": [
-        ("2GIS", "confirmed"), ("Firebase", "confirmed"), ("TestFlight", "confirmed"),
-        ("External service", "waiting"), ("Information security (AK)", "overdue"),
+    "deps": [  # docs/dependency-map/dependencies.json (lab 5)
+        ("D-01 2GIS", "confirmed"), ("D-02 Supabase", "confirmed"), ("D-03 Apple Developer / TestFlight", "confirmed"),
+        ("D-05 Real order log from the customer", "waiting"), ("D-04 Information security approval", "overdue"),
     ],
 }
 

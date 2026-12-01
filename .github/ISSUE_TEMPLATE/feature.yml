@@ -1,0 +1,30 @@
+name: Новая функция
+description: Предложить проверяемое изменение поведения LogisticsApp
+title: "[Feature] "
+labels:
+  - "type:feature"
+body:
+  - type: textarea
+    id: value
+    attributes:
+      label: Пользовательская ценность
+      description: Кто получит пользу и какую проблему решает изменение?
+      placeholder: Как клиент, я хочу..., чтобы...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приемки
+      description: Перечислите наблюдаемые условия готовности.
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Риски и зависимости
+      description: Укажите влияние на Supabase, данные, безопасность и другие задачи.
+    validations:
+      required: true
+
